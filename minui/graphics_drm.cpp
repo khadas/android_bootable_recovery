@@ -449,6 +449,12 @@ bool MinuiBackendDrm::FindAndSetMonitor(int fd, drmModeRes* resources) {
              drmConnectors[drm_index]->modes[modes].hdisplay,
              drmConnectors[drm_index]->modes[modes].vdisplay,
              drmConnectors[drm_index]->modes[modes].vrefresh);
+      if (!strcmp(drmConnectors[drm_index]->modes[modes].name, uboot_first_mode)) {
+        printf("Choosing display mode #%d by outputmode %s\n", modes, uboot_first_mode);
+        drm[drm_index].selected_mode = modes;
+        break;
+      }
+
       if (drmConnectors[drm_index]->modes[modes].type & DRM_MODE_TYPE_PREFERRED) {
         printf("Choosing display mode #%d\n", modes);
         drm[drm_index].selected_mode = modes;
