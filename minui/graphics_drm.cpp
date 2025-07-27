@@ -393,7 +393,7 @@ bool MinuiBackendDrm::FindAndSetMonitor(int fd, drmModeRes* resources) {
   /* Amlogic */
   const char* uboot_first_mode = get_bootloader_env("outputmode");
   if (uboot_first_mode) {
-	printf("Recovery uses uboot mode: %s\n", uboot_first_mode);
+    printf("Recovery uses uboot mode: %s\n", uboot_first_mode);
     auto envConnectors = find_used_connector_by_uboot_mode(fd, resources, uboot_first_mode);
 
     // for multi-screen
@@ -444,18 +444,20 @@ bool MinuiBackendDrm::FindAndSetMonitor(int fd, drmModeRes* resources) {
     drm[drm_index].monitor_connector = drmConnectors[drm_index];
 
     drm[drm_index].selected_mode = 0;
+    bool hdmiConnector = drmConnectors[drm_index]->connector_type == DRM_MODE_CONNECTOR_HDMIA;
     for (int modes = 0; modes < drmConnectors[drm_index]->count_modes; modes++) {
       printf("Display Mode %d resolution: %d x %d @ %d FPS\n", modes,
              drmConnectors[drm_index]->modes[modes].hdisplay,
              drmConnectors[drm_index]->modes[modes].vdisplay,
              drmConnectors[drm_index]->modes[modes].vrefresh);
-      if (!strcmp(drmConnectors[drm_index]->modes[modes].name, uboot_first_mode)) {
+
+      if (!strcmp(drmConnectors[drm_index]->modes[modes].name, uboot_first_mode) && !hdmiConnector) {
         printf("Choosing display mode #%d by outputmode %s\n", modes, uboot_first_mode);
         drm[drm_index].selected_mode = modes;
         break;
       }
 
-      if (drmConnectors[drm_index]->modes[modes].type & DRM_MODE_TYPE_PREFERRED) {
+      if (drmConnectors[drm_index]->modes[modes].type & DRM_MODE_TYPE_PREFERRED && hdmiConnector) {
         printf("Choosing display mode #%d\n", modes);
         drm[drm_index].selected_mode = modes;
         break;
