@@ -391,16 +391,29 @@ bool MinuiBackendDrm::FindAndSetMonitor(int fd, drmModeRes* resources) {
   std::vector<drmModeConnector*> drmConnectors;
 
   /* Amlogic */
-  const char* uboot_first_mode = get_bootloader_env("outputmode");
-  if (uboot_first_mode) {
-    printf("Recovery uses uboot mode: %s\n", uboot_first_mode);
-    auto envConnectors = find_used_connector_by_uboot_mode(fd, resources, uboot_first_mode);
+  char* selected_mode = get_bootloader_env("recovery_outputmode");
+  bool useDefault = false;
+  if (selected_mode == NULL || selected_mode[0] == '\0') {
+    selected_mode = get_bootloader_env("outputmode");
+    useDefault = true;
+  }
+
+  if (selected_mode) {
+    printf("Recovery uses uboot mode: %s by %s \n", selected_mode, useDefault ? "defalut display" : "specified display");
+    auto envConnectors = find_used_connector_by_uboot_mode(fd, resources, selected_mode);
 
     // for multi-screen
     if (envConnectors.size() >= 2) {
-        const char* connector0_type = get_bootloader_env("connector0_type");
-        drm_connector_type_t extend_connector_type = drmStringToConnType(connector0_type);
-        printf("find first connector %s  %d\n", connector0_type, extend_connector_type);
+        char* selected_connector = get_bootloader_env("recovery_connector");
+        if (selected_connector == NULL || selected_connector[0] == '\0') {
+          if (useDefault) {
+            selected_connector = get_bootloader_env("connector0_type");
+          } else {
+            printf("use specified display, please check ubootenv \n");
+          }
+        }
+        drm_connector_type_t extend_connector_type = drmStringToConnType(selected_connector);
+        printf("find first connector %s  %d\n", selected_connector, extend_connector_type);
         for (auto connector : envConnectors) {
             std::optional<uint64_t> connectorType = connector->connector_type;
             std::optional<uint64_t> mesonConnectorType = find_property_value_by_connector
@@ -451,8 +464,8 @@ bool MinuiBackendDrm::FindAndSetMonitor(int fd, drmModeRes* resources) {
              drmConnectors[drm_index]->modes[modes].vdisplay,
              drmConnectors[drm_index]->modes[modes].vrefresh);
 
-      if (!strcmp(drmConnectors[drm_index]->modes[modes].name, uboot_first_mode) && !hdmiConnector) {
-        printf("Choosing display mode #%d by outputmode %s\n", modes, uboot_first_mode);
+      if (!strcmp(drmConnectors[drm_index]->modes[modes].name, selected_mode) && !hdmiConnector) {
+        printf("Choosing display mode #%d by outputmode %s\n", modes, selected_mode);
         drm[drm_index].selected_mode = modes;
         break;
       }
